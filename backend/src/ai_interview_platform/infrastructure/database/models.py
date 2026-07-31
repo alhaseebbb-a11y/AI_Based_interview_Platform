@@ -267,3 +267,106 @@ class FeedbackModel(Base):
 
     candidate: Mapped[CandidateModel] = relationship(back_populates="feedback")
 
+
+class MockInterviewModel(Base):
+    __tablename__ = "mock_interviews"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUIDType,
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDType,
+        ForeignKey("users.id"),
+        nullable=False,
+    )
+    resume_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    job_role: Mapped[str] = mapped_column(String(200), nullable=False)
+    question_count: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    status: Mapped[CandidateStatus] = mapped_column(
+        Enum(CandidateStatus),
+        default=CandidateStatus.PENDING,
+        nullable=False,
+    )
+    final_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    strengths: Mapped[str | None] = mapped_column(Text, nullable=True)
+    areas_to_improve: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recommended_prep: Mapped[str | None] = mapped_column(Text, nullable=True)
+    overall_performance: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=False),
+        default=datetime.utcnow,
+        nullable=False,
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=False),
+        nullable=True,
+    )
+
+    questions: Mapped[list["MockQuestionModel"]] = relationship(
+        back_populates="mock_interview", cascade="all, delete-orphan", order_by="MockQuestionModel.question_number"
+    )
+    feedback: Mapped["MockFeedbackModel | None"] = relationship(
+        back_populates="mock_interview", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class MockQuestionModel(Base):
+    __tablename__ = "mock_questions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUIDType,
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    mock_interview_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDType,
+        ForeignKey("mock_interviews.id"),
+        nullable=False,
+    )
+    question_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    question_text: Mapped[str] = mapped_column(Text, nullable=False)
+    candidate_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expected_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ai_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ai_feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=False),
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    mock_interview: Mapped[MockInterviewModel] = relationship(back_populates="questions")
+
+
+class MockFeedbackModel(Base):
+    __tablename__ = "mock_feedbacks"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUIDType,
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    mock_interview_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDType,
+        ForeignKey("mock_interviews.id"),
+        nullable=False,
+        unique=True,
+    )
+    candidate_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDType,
+        ForeignKey("users.id"),
+        nullable=False,
+    )
+    rating: Mapped[int] = mapped_column(Integer, nullable=False)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=False),
+        default=datetime.utcnow,
+        nullable=False,
+    )
+
+    mock_interview: Mapped[MockInterviewModel] = relationship(back_populates="feedback")
+
+

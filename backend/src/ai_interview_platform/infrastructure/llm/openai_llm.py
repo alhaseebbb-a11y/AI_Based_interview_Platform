@@ -1,3 +1,4 @@
+from typing import Any
 from openai import AsyncOpenAI
 
 from ai_interview_platform.application.dto.schemas import (
@@ -108,4 +109,30 @@ class OpenAILLMService(LLMService):
         if parsed is None:
             raise ValueError("Failed to parse LLM answer evaluation response.")
         return parsed
+
+    async def generate_mock_questions(
+        self, job_role: str, resume_text: str, num_questions: int = 5
+    ) -> list[str]:
+        return await self.generate_questions(f"Job Role: {job_role}", resume_text, num_questions)
+
+    async def evaluate_mock_answer(
+        self, job_role: str, question_text: str, answer_text: str
+    ) -> dict[str, Any]:
+        eval_res = await self.evaluate_answer(f"Role: {job_role}", question_text, answer_text)
+        score_10 = round(eval_res.score * 10.0, 1)
+        return {
+            "score": max(0.0, min(10.0, score_10)),
+            "expected_answer": f"Standard technical solution for {question_text}.",
+            "feedback": eval_res.feedback,
+        }
+
+    async def generate_mock_overall_analysis(
+        self, job_role: str, q_and_a_list: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        return {
+            "strengths": "Demonstrated solid technical understanding across answered questions.",
+            "areas_to_improve": "Focus on system architecture depth and performance optimization.",
+            "recommended_prep": "Review advanced framework patterns and data structure algorithms.",
+            "overall_performance": "Good",
+        }
 

@@ -37,7 +37,7 @@ export default function LoginPage() {
         if (auth.user.role === "RECRUITER") {
           router.push("/recruiter");
         } else {
-          router.push("/interview/demo");
+          router.push("/candidate/dashboard");
         }
       } else {
         if (!name.trim()) {
@@ -47,7 +47,7 @@ export default function LoginPage() {
         if (auth.user.role === "RECRUITER") {
           router.push("/recruiter");
         } else {
-          router.push("/interview/demo");
+          router.push("/candidate/dashboard");
         }
       }
     } catch (err) {

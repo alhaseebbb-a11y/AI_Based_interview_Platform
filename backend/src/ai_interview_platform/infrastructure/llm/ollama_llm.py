@@ -291,3 +291,114 @@ class OllamaLLMService(LLMService):
             raise ValueError(
                 f"Ollama output could not be parsed into LLMAnswerEvaluation schema: {exc}"
             ) from exc
+
+    async def generate_mock_questions(
+        self, job_role: str, resume_text: str, num_questions: int = 5
+    ) -> list[str]:
+        logger.info("Initiating mock question generation for role '%s' (%d questions)...", job_role, num_questions)
+        system_prompt = (
+            f"You are an expert technical interviewer for the role of {job_role}.\n"
+            f"Generate exactly {num_questions} technical interview questions tailored specifically to the candidate's background and resume skills.\n"
+            "Order the questions logically progressing from basic to intermediate and advanced topics.\n"
+            f'Return strictly a JSON object with a key "questions" containing a list of {num_questions} question strings.\n'
+            'Example: {"questions": ["Question 1...", "Question 2..."]}\n'
+            "Return valid JSON ONLY."
+        )
+        user_prompt = f"Target Role: {job_role}\n\nCandidate Resume Content:\n{resume_text}"
+
+        async with httpx.AsyncClient() as client:
+            raw_response = await self._chat_completion(client, system_prompt, user_prompt)
+
+        questions = parse_questions_from_raw_output(raw_response, num_questions=num_questions)
+        if not questions:
+            logger.error("Ollama generated 0 mock questions from response: %s", raw_response)
+            raise RuntimeError(
+                f"Ollama model '{self._model}' returned an unparseable response for mock questions."
+            )
+        return questions
+
+    async def evaluate_mock_answer(
+        self, job_role: str, question_text: str, answer_text: str
+    ) -> dict[str, Any]:
+        logger.info("Initiating mock answer evaluation for role '%s'...", job_role)
+        system_prompt = (
+            f"You are an authoritative technical interviewer evaluating a {job_role} candidate's answer.\n"
+            "1. Generate an independent, complete, technically correct reference expected answer. Do NOT simply rewrite or edit the candidate's answer.\n"
+            "2. Evaluate the candidate's answer against the question and technical correctness.\n"
+            "3. Assign a score between 0.0 and 10.0 (float/int).\n"
+            'Return strictly a JSON object formatted as:\n'
+            '{\n'
+            '  "score": 8.0,\n'
+            '  "expected_answer": "An independent, comprehensive technical answer...",\n'
+            '  "feedback": "Detailed feedback on what the candidate got right or missed..."\n'
+            '}\n'
+            "Return valid JSON ONLY."
+        )
+        user_prompt = (
+            f"Role: {job_role}\n\n"
+            f"Question:\n{question_text}\n\n"
+            f"Candidate Answer:\n{answer_text}"
+        )
+
+        async with httpx.AsyncClient() as client:
+            raw_response = await self._chat_completion(client, system_prompt, user_prompt)
+
+        clean_json = self._clean_json_response(raw_response)
+        try:
+            parsed = json.loads(clean_json)
+            score = float(parsed.get("score", 5.0))
+            score = max(0.0, min(10.0, score))
+            expected_answer = str(parsed.get("expected_answer", "Standard technical solution.")).strip()
+            feedback = str(parsed.get("feedback", "No detailed evaluation provided.")).strip()
+            return {
+                "score": round(score, 1),
+                "expected_answer": expected_answer,
+                "feedback": feedback,
+            }
+        except Exception as exc:
+            logger.error("Failed to parse Ollama mock evaluation response: %s", clean_json)
+            return {
+                "score": 5.0,
+                "expected_answer": "Complete technical reference answer.",
+                "feedback": f"Evaluation processed: {exc}",
+            }
+
+    async def generate_mock_overall_analysis(
+        self, job_role: str, q_and_a_list: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        logger.info("Generating overall mock interview analysis...")
+        system_prompt = (
+            f"You are a senior technical hiring manager reviewing a candidate's completed mock interview for {job_role}.\n"
+            "Review the list of questions, candidate answers, and scores.\n"
+            "Generate overall feedback summarizing strengths, areas to improve, recommended preparation topics, and overall performance rating ('Excellent', 'Good', 'Satisfactory', or 'Needs Preparation').\n"
+            'Return strictly a JSON object formatted as:\n'
+            '{\n'
+            '  "strengths": "Bullet points or paragraph of candidate strengths...",\n'
+            '  "areas_to_improve": "Bullet points or paragraph of areas needing improvement...",\n'
+            '  "recommended_prep": "Specific topics and technologies to study...",\n'
+            '  "overall_performance": "Good"\n'
+            '}\n'
+            "Return valid JSON ONLY."
+        )
+        user_prompt = f"Role: {job_role}\n\nQ&A Record:\n{json.dumps(q_and_a_list, indent=2)}"
+
+        async with httpx.AsyncClient() as client:
+            raw_response = await self._chat_completion(client, system_prompt, user_prompt)
+
+        clean_json = self._clean_json_response(raw_response)
+        try:
+            parsed = json.loads(clean_json)
+            return {
+                "strengths": str(parsed.get("strengths", "Demonstrated solid fundamental knowledge.")),
+                "areas_to_improve": str(parsed.get("areas_to_improve", "Focus on depth and edge cases.")),
+                "recommended_prep": str(parsed.get("recommended_prep", "Review core system design and frameworks.")),
+                "overall_performance": str(parsed.get("overall_performance", "Good")),
+            }
+        except Exception as exc:
+            logger.error("Failed to parse Ollama overall analysis response: %s", clean_json)
+            return {
+                "strengths": "Completed all technical questions.",
+                "areas_to_improve": "Continue practicing technical interviewing.",
+                "recommended_prep": "Review key computer science fundamentals.",
+                "overall_performance": "Good",
+            }

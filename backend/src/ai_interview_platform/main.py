@@ -119,6 +119,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     print("[Database] Engine disposed cleanly.")
 
 
+from ai_interview_platform.presentation.api.mock_interviews import router as mock_interviews_router
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     setup_logger()
     app_settings = settings or get_settings()
@@ -153,6 +156,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(candidates_router, prefix=app_settings.api_prefix)
     app.include_router(sessions_router, prefix=app_settings.api_prefix)
     app.include_router(evaluations_router, prefix=app_settings.api_prefix)
+    app.include_router(mock_interviews_router, prefix=app_settings.api_prefix)
 
     # Local Filesystem Storage Static Route
     storage_dir = Path("storage")

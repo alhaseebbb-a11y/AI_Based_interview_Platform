@@ -101,3 +101,46 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
         return payload
     except Exception:
         return None
+
+
+from uuid import UUID
+from fastapi import Header, HTTPException, status
+
+
+class AuthenticatedUser:
+    def __init__(self, user_id: UUID, email: str, role: str, name: str = "") -> None:
+        self.id = user_id
+        self.email = email
+        self.role = role
+        self.name = name
+
+
+async def get_current_user(authorization: str | None = Header(None)) -> AuthenticatedUser:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing or invalid authorization header.",
+        )
+
+    token = authorization.split(" ")[1]
+    payload = decode_access_token(token)
+    if not payload or "sub" not in payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired access token.",
+        )
+
+    try:
+        user_uuid = UUID(payload["sub"])
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user identity token format.",
+        ) from exc
+
+    return AuthenticatedUser(
+        user_id=user_uuid,
+        email=payload.get("email", ""),
+        role=payload.get("role", "CANDIDATE"),
+        name=payload.get("name", ""),
+    )
