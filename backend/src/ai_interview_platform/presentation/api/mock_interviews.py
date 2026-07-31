@@ -76,12 +76,16 @@ async def generate_mock_questions_endpoint(
 
     # Extract resume text if available
     resume_text = ""
-    if mock.resume_url and mock.resume_url.endswith(".pdf") and os.path.exists(mock.resume_url):
-        try:
-            with open(mock.resume_url, "rb") as f:
-                resume_text = PyMuPDFResumeParser().parse_pdf(f.read())
-        except Exception:
-            resume_text = ""
+    if mock.resume_url:
+        local_path = mock.resume_url
+        if "storage/" in local_path:
+            local_path = os.path.join("storage", local_path.split("storage/")[-1])
+        if os.path.exists(local_path):
+            try:
+                with open(local_path, "rb") as f:
+                    resume_text = PyMuPDFResumeParser().parse_pdf(f.read())
+            except Exception:
+                resume_text = ""
 
     if not resume_text:
         resume_text = f"Candidate interested in {mock.job_role} with strong foundational skills."

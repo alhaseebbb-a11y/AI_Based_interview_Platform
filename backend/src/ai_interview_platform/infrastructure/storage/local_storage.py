@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from pathlib import Path
+from uuid import uuid4
 
 from ai_interview_platform.domain.interfaces.storage import ObjectStorage
 
@@ -84,6 +85,17 @@ class LocalStorage(ObjectStorage):
         return f"{self._base_url}/storage/{normalized_key}"
 
     # Alias methods for convenience & backwards compatibility
+    async def save_file(
+        self,
+        content: bytes,
+        filename: str,
+        folder: str = "resumes",
+    ) -> str:
+        safe_name = f"{uuid4()}_{Path(filename).name}"
+        clean_folder = folder.strip("/\\").replace("..", "")
+        key = f"{clean_folder}/{safe_name}"
+        return await self.upload_bytes(key=key, data=content)
+
     async def upload_file(
         self,
         file_data: bytes,

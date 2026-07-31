@@ -21,6 +21,12 @@ export default function Home() {
             Sign In / Register →
           </Link>
           <Link
+            href="/candidate/dashboard"
+            className="rounded-2xl border border-purple-500/30 bg-purple-950/40 px-8 py-4 font-semibold text-purple-200 backdrop-blur-xl transition hover:border-purple-500/60 hover:text-white hover:scale-[1.02] active:scale-[0.98]"
+          >
+            Candidate Mock Practice
+          </Link>
+          <Link
             href="/recruiter"
             className="rounded-2xl border border-white/15 bg-slate-900/60 px-8 py-4 font-semibold text-slate-200 backdrop-blur-xl transition hover:border-purple-500/50 hover:text-white hover:scale-[1.02] active:scale-[0.98]"
           >
@@ -30,7 +36,7 @@ export default function Home() {
             href="/interview/demo"
             className="rounded-2xl border border-white/10 bg-slate-950/40 px-6 py-4 font-semibold text-slate-400 backdrop-blur-xl transition hover:text-white hover:scale-[1.02] active:scale-[0.98]"
           >
-            Candidate Portal
+            Recruiter Job Screening Demo
           </Link>
         </div>
 

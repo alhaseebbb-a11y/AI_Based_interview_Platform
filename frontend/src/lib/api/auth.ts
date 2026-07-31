@@ -46,6 +46,8 @@ export function clearAuthSession() {
   localStorage.removeItem(USER_KEY);
 }
 
+export const logout = clearAuthSession;
+
 export async function loginApi(email: string, password: string): Promise<AuthResponse> {
 
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api";
