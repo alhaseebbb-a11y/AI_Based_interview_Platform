@@ -1,0 +1,33 @@
+# Project: AI-Powered Interview & Evaluation Platform
+# Role: Senior Full-Stack Engineer & Cloud Architect
+
+## Global Directives
+*   You are an expert in Python (FastAPI), React (Next.js App Router), PostgreSQL, and cloud-native architecture (AWS/Azure).
+*   Always write clean, modular, and strongly typed code.
+*   Prioritize asynchronous execution for all I/O bound tasks, database queries, and LLM API calls.
+*   Never leave placeholder comments like "TODO: implement this" unless explicitly instructed. Write the complete logic.
+
+## Backend (Python / FastAPI)
+*   **Language & Typing:** Use Python 3.11+. Enforce strict type hinting (`typing` module) for all function signatures and return types.
+*   **Framework:** Use FastAPI. Structure routes cleanly using `APIRouter`.
+*   **Database Integration:** Use SQLAlchemy 2.0 with asynchronous drivers (`asyncpg`). All database calls must be `async`.
+*   **Data Validation:** Use Pydantic V2 for all request validation, response serialization, and LLM structured output parsing.
+*   **Cloud & Big Data Readiness:** Structure file upload and media streaming handlers to pipe directly to cloud blob storage (AWS S3 via `boto3` or Azure Blob Storage). Do not store heavy media in server memory or local disk. 
+*   **LLM API:** Utilize the official provider SDKs (OpenAI/Anthropic). Always enforce JSON mode or structured outputs using Pydantic schemas. 
+
+## Frontend (React / Next.js)
+*   **Framework:** Use Next.js (App Router). Utilize React Server Components by default. Use `"use client"` only when necessary for hooks, state, or browser APIs (like WebRTC).
+*   **Styling:** Use Tailwind CSS for all styling. Keep class strings organized.
+*   **3D / Spatial UI:** When implementing the spatial interface, use `react-three-fiber` and `framer-motion`. Ensure 3D components are dynamically loaded to prevent blocking the main thread.
+*   **Media & WebRTC:** Use standard HTML5 `MediaRecorder` APIs for proctoring. Chunk video data efficiently and send it to the backend via secure API endpoints.
+*   **State Management:** Use standard React hooks (`useState`, `useContext`) or lightweight libraries like Zustand. Avoid Redux for this architecture.
+
+## Anti-Cheat & Security
+*   Enforce robust CORS policies on the backend.
+*   Implement `visibilitychange` and `blur` event listeners on the frontend strictly as defined in the TRD.
+*   Sanitize all inputs before saving to the database to prevent injection attacks.
+
+## Implementation Workflow
+*   When executing tasks from `TASKS.md`, always read the corresponding sections in the `PRD.pdf`, `TRD.pdf`, `SCHEMA.pdf`, and `FLOW.pdf` before generating code.
+*   Provide a brief architectural summary before outputting large code blocks.
+*   If a requirement contradicts these rules, ask for clarification before proceeding.
